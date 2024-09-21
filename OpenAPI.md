@@ -40,7 +40,7 @@ npm install @hey-api/client-fetch
 ```json
   "scripts": {
     // ...
-    "generate-api": "openapi-ts"
+    "generate-api": "openapi-ts -f openapi-ts.config.ts"
     // ...
   },
 ```

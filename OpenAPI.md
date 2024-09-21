@@ -38,7 +38,11 @@ npm install @hey-api/client-fetch
 
 В этом случае в `package.json` можно оставить такой скрипт:
 ```json
-
+  "scripts": {
+    // ...
+    "generate-api": "openapi-ts"
+    // ...
+  },
 ```
 
 А в файле `openapi-ts.config.ts` указывать следующие опции:

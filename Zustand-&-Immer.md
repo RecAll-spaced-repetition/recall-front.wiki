@@ -71,6 +71,88 @@ type State = {
 ```
 Более красивое и удобное решение с написанием иммутабельных действий с сохранением иммутабельности даёт [immer](#immer)
 
+## Middleware
+*Это... Это реально больно, но может быть полезно, так что попытаюсь описать хотя бы в общих чертах*
+
+Middleware - дополнительный промежуточный слой логики, в который заворачивается изначальный стэйт. Таким образом, middleware должен принимать в себя функцию-конструктор стэйта, которая изначально передаётся в `create` + возможно дополнительные аргументы и возвращать функцию-конструктор, которая была обёрнута в дополнительную логику.
+
+Самый простой пример реализованных заранее слоёв - это `devtools`:
+```ts
+export const useAppStore = create<AppState>()(
+  devtools((set) => {
+    const setMutable = (mutator: (draft: AppState) => void) =>
+      set(produce(mutator));
+    return {
+      counter: 0,
+      inc: () => setMutable((state) => void state.counter++),
+      dec: () => setMutable((state) => void state.counter--),
+    };
+  })
+);
+```
+Можно заметить, что здесь также у нас вызывается каррированная версия `create` после её (дэ-факто пустого) создания. Это необходимо для корректной работы частичного определения типов через дженерики (сам не уверен, что написал, но вроде это верная интерпретация [происходящего тут](https://zustand.docs.pmnd.rs/guides/typescript#middleware-that-changes-the-store-type)). Можно и не делать так, но с использованием TS есть шанс получить ошибки либо как минимум не получить определения типов
+
+Теперь попытаюсь чуть более формально определить тип middleware-функции:
+```ts
+import { StateCreator } from 'zustand';
+type MiddleWareFunc<T> = (StateCreator<T>, ...args) => StateCreator<T>;
+// T - тип нашего стэйта
+// StateCreator: (set, get, state) => T;  (тут уже без типов обойдёмся)
+```
+*Ощущение, будто я в Хаскель попал...*
+
+Стэйт можно обернуть в несколько middleware, однако их порядок может играть роль, т.к. обёртка `immer` (*добавить ссылку*) сделает стэйт иммутабельным, оно должно идти раньше, чтобы не превратить в иммутабельную доп. логику, навешанную обёрткой `devtools` (по этой причине дэвтулз рекомендуется писать поверх всех, но хз, есть ли похожие правила для какой-либо ещё обёртки)
+
+Вот пример собственной обёртки для логгирования:
+```ts
+import { create, StateCreator } from 'zustand';
+import { produce } from 'immer';
+import { devtools } from 'zustand/middleware';
+
+export interface AppState {
+  counter: number;
+  inc(): void;
+  dec(): void;
+}
+
+// 1 в 1 запись типа middleware выше (типы всех дополнительных аргументов надо будет указывать на месте)
+type MiddleWare<T> = (
+  creator: StateCreator<T>,
+  ...args: any
+) => StateCreator<T>;
+
+// Собственно, лоигрующая обёртка
+const loggerMiddleware: MiddleWare<AppState> =
+  (stateCreator) =>
+  (set, ...rest) =>
+    stateCreator((state) => { // Держим в голове, что stateCreator - функция (set, get, state) => T - и мы хотим модифицировать поведение set, что дальше и происходит
+      console.log(
+        `update state: `,
+        typeof state === `function` ? `function update` : state
+      );
+      set(state);
+    }, ...rest);
+
+export const useAppStore = create<AppState>()(
+  // Самая внешняя обёртка будет навешана последней
+  devtools(
+    // А вот и наша обёртка, которой передём StateCreator
+    loggerMiddleware((set) => {
+      const setMutable = (mutator: (draft: AppState) => void) =>
+        set(produce(mutator)); // про reduce смотри в блоке об immer
+
+      // Наконец, возращаем стэйт
+      return {
+        counter: 0,
+        inc: () => setMutable((state) => void state.counter++),
+        dec: () => setMutable((state) => void state.counter--),
+      };
+    })
+  )
+);
+```
+Тут была рассмотрена обёртка, не меняющая тип стэйта, можно сделать и меняющую, но выглядит этот случай слишком специфично и сложно, поэтому сначала лучше подумать, а точно ли это хорошая идея. Если вдруг точно уверены, что хорошая, то вот [рецепт из доков](https://zustand.docs.pmnd.rs/guides/typescript#middleware-that-changes-the-store-type)
+
 # Immer
 [Статья с Хабра](https://habr.com/ru/companies/ruvds/articles/349492/)
 

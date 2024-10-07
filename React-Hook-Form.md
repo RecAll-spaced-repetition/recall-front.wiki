@@ -79,7 +79,7 @@ export const GeneratePage: React.FC = () => {
 [Подробнее о параметрах валидации в `register`](https://react-hook-form.com/docs/useform/register)
 
 [Подробнее про объект `formState`](https://react-hook-form.com/docs/useform/formstate)
-- Поле `errors` - Объект, в котором будут появляться поля с именами тех полей формы, которые не прошли валидацию. Очень удобно использовать с nullish-оператором
+- Поле `errors` - Объект, в котором будут появляться поля с именами тех полей формы, которые не прошли валидацию. Очень удобно использовать с [optional-chaining](https://learn.javascript.ru/optional-chaining)
 - Есть [дополнительный компонент `<ErrorMessage/>`](https://react-hook-form.com/docs/useformstate/errormessage), использование которого не видится мне особенно удобным
 
 # `Controller` и `control`

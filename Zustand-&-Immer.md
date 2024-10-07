@@ -153,6 +153,90 @@ export const useAppStore = create<AppState>()(
 ```
 Тут была рассмотрена обёртка, не меняющая тип стэйта, можно сделать и меняющую, но выглядит этот случай слишком специфично и сложно, поэтому сначала лучше подумать, а точно ли это хорошая идея. Если вдруг точно уверены, что хорошая, то вот [рецепт из доков](https://zustand.docs.pmnd.rs/guides/typescript#middleware-that-changes-the-store-type)
 
+## Slices
+Zustand позволяет делать отдельные сторы, однако сами разработчики при этом рекомендуют делать единый глобальный стор, который, при этом, может быть построен из отдельных частей, которые называются срезами или просто слайсами.
+
+На простом JS делается он невероятно легко: делаем отдельные create-функции для каждого среза, а потом через spread-оператор добавляем их поля внутри общей create-функции, непосредственно вызываемой в `create`:
+```ts
+import { create } from 'zustand'
+
+export const createFishSlice = (set) => ({
+  fishes: 0,
+  addFish: () => set((state) => ({ fishes: state.fishes + 1 })),
+})
+
+export const createBearSlice = (set) => ({
+  bears: 0,
+  addBear: () => set((state) => ({ bears: state.bears + 1 })),
+  eatFish: () => set((state) => ({ fishes: state.fishes - 1 })),
+})
+
+export const useBoundStore = create((...a) => ({
+  ...createBearSlice(...a),
+  ...createFishSlice(...a),
+}))
+```
+
+Куда сложнее обстоят дела со слайсами при использовании typescript. Здесь нужно определить типы тех частей слайса, с которыми мы работаем и тех, которые создаётся каждой отдельной create-функцией:
+```ts
+import { create, StateCreator } from 'zustand';
+
+type BearSlice = {
+  bears: number;
+  addBear: () => void;
+  eatFish: () => void;
+}
+
+type FishSlice = {
+  fishes: number;
+  addFish: () => void;
+}
+
+type SharedSlice = {
+  addBoth: () => void;
+  getBoth: () => void;
+}
+
+const createBearSlice: StateCreator<
+  BearSlice & FishSlice, // Тут определяем, с чем работаем. Если убрать FishSlice, то state.fishes подсветится красным
+  [], // При использовании обёрток надо будет заменить этот аргумент на Mutators (см. ниже)
+  [],
+  BearSlice // Этот аргумент определяет, какой тип должны вернуть
+> = (set) => ({
+  bears: 0,
+  addBear: () => set((state) => ({ bears: state.bears + 1 })),
+  eatFish: () => set((state) => ({ fishes: state.fishes - 1 })),
+});
+
+const createFishSlice: StateCreator<FishSlice, [], [], FishSlice> = (set) => ({
+  fishes: 0,
+  addFish: () => set((state) => ({ fishes: state.fishes + 1 })),
+});
+
+const createSharedSlice: StateCreator<
+  BearSlice & FishSlice,
+  [],
+  [],
+  SharedSlice
+> = (set, get) => ({
+  addBoth: () => {
+    // you can reuse previous methods
+    get().addBear();
+    get().addFish();
+    // or do them from scratch
+    // set((state) => ({ bears: state.bears + 1, fishes: state.fishes + 1 })
+  },
+  getBoth: () => get().bears + get().fishes,
+});
+
+const useBoundStore = create<BearSlice & FishSlice & SharedSlice>()((...a) => ({
+  ...createBearSlice(...a),
+  ...createFishSlice(...a),
+  ...createSharedSlice(...a),
+}));
+```
+Если используются обёртки, то список `Mutators` должен будет состоять из пар, указанных [тут](https://zustand.docs.pmnd.rs/guides/typescript#middlewares-and-their-mutators-reference)
+
 # Immer
 [Статья с Хабра](https://habr.com/ru/companies/ruvds/articles/349492/)
 

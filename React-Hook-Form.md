@@ -111,7 +111,7 @@ export const GeneratePage: React.FC = () => {
 
   // ...
 
-  return <form onSubmit={handleSubmit(saveBookData)}>
+  return (<form onSubmit={handleSubmit(saveBookData)}>
 
     // ...
 
@@ -161,7 +161,7 @@ export const GeneratePage: React.FC = () => {
 
     // ...
 
-  </form>
+  </form>);
 ```
 *[Полный код компонента](https://github.com/FIT-2024-Digital-Library/digital-library-front/blob/fed900ca375abc9b5a1d3cb613b2355b7868a244/src/components/book/BookEdit.tsx) (он страшный и кривой во многом другом, так что не надо воспринимать его как хороший пример)*
 

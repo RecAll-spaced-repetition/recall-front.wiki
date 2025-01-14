@@ -25,7 +25,7 @@
 Делает так, что внутри него будет отрендерен лишь первый роут, путь которого совпал с путём в браузере
 
 ## `<Redirect to={path}/>`
-Если отрендерится, то изменит путь. [Используется достаточно редко](https://github.com/molefrog/wouter?tab=readme-ov-file#redirect-topath-), чаще всего целесообразнее использовать хук `setLocation()`
+Если отрендерится, то изменит путь. [Используется достаточно редко](https://github.com/molefrog/wouter?tab=readme-ov-file#redirect-topath-), чаще всего целесообразнее использовать хук `useLocation()`
 
 ## <Router></Router>
 Необязательный компонент обёртка, который используется для настройки [специфической логики](https://github.com/molefrog/wouter?tab=readme-ov-file#router-hookhook-parserfn-basebasepath-hrefsfn-)

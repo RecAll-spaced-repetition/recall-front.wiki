@@ -111,49 +111,57 @@ export const GeneratePage: React.FC = () => {
 
   // ...
 
-              <Controller
-                name="genre"
-                control={control}
-                render={({ field }) => (
-                  <CreatableSelect
-                    {...field}
-                    {...selectComponentStaticProps}
-                    placeholder="Select a genre"
-                    isClearable
-                    options={genres?.map((genre) => ({
-                      value: genre.name,
-                      label: genre.name,
-                    }))}
-                  />
-                )}
-              />
+  return <form onSubmit={handleSubmit(saveBookData)}>
 
-              // ...
+    // ...
 
-              <Controller
-                control={control}
-                name="pdfQname"
-                render={({ field: { onChange } }) => (
-                  <>
-                    <UploadButton
-                      buttonText="Upload new PDF"
-                      buttonClassname="rounded-md"
-                      onSuccess={(response) => onChange(response.qname)}
-                    />
-                  </>
-                )}
-              />
+    <Controller
+      name="genre"
+      control={control}
+      render={({ field }) => (
+        <CreatableSelect
+          {...field}
+          {...selectComponentStaticProps}
+          placeholder="Select a genre"
+          isClearable
+          options={genres?.map((genre) => ({
+            value: genre.name,
+            label: genre.name,
+          }))}
+        />
+      )}
+    />
 
-              // ...
+    // ...
 
-          <div className="center">
-            <a href={getFileRealUrl(pdfUrlWatched)}>
-              <Button className="rounded-md w-fit" variant="plate-grey">
-                <span>Download book</span>
-                <Icon icon="download" />
-              </Button>
-            </a>
-          </div>
+    <Controller
+      control={control}
+      name="pdfQname"
+      render={({ field: { onChange } }) => (
+        <>
+          <UploadButton
+            buttonText="Upload new PDF"
+            buttonClassname="rounded-md"
+            onSuccess={(response) => onChange(response.qname)}
+          />
+        </>
+      )}
+    />
+
+    // ...
+
+    <div className="center">
+      <a href={getFileRealUrl(pdfUrlWatched)}>
+        <Button className="rounded-md w-fit" variant="plate-grey">
+          <span>Download book</span>
+          <Icon icon="download" />
+        </Button>
+      </a>
+    </div>
+
+    // ...
+
+  </form>
 ```
 *[Полный код компонента](https://github.com/FIT-2024-Digital-Library/digital-library-front/blob/fed900ca375abc9b5a1d3cb613b2355b7868a244/src/components/book/BookEdit.tsx) (он страшный и кривой во многом другом, так что не надо воспринимать его как хороший пример)*
 

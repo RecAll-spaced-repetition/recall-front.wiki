@@ -82,9 +82,82 @@ export const GeneratePage: React.FC = () => {
 - Поле `errors` - Объект, в котором будут появляться поля с именами тех полей формы, которые не прошли валидацию. Очень удобно использовать с [optional-chaining](https://learn.javascript.ru/optional-chaining)
 - Есть [дополнительный компонент `<ErrorMessage/>`](https://react-hook-form.com/docs/useformstate/errormessage), использование которого не видится мне особенно удобным
 
----
+## `control`
+В случае сложных форм нам может потребоваться другой компонент - [`Controller`](https://react-hook-form.com/docs/usecontroller/controller) вместе с объектом `control` из хука `useForm` (либо `useController` - смотри доки)
 
-*И... Собственно, из основного тут это всё. Ну правда, для нормальной работы с библиотекой будто бы больше ничего и не надо. Вряд ли у нас появятся формы, требующие сильно больше специфики, но если вдруг, вэлком ту документация*
+В контроллер необходимо передать `control` текущей формы, а сам компонент поля ложен быть возвращаемым значением пропса `render`, который принимает в качестве аргумента объект, интерес из которого в первую очередь представляет поле `field`, позволяющее привязывать react-hook-form к сложной логике внутреннего компонента
+
+Примеры использования с react-select и кастомным инпутом для загрузки файлов:
+```jsx
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<BookEditData>({
+    resolver: zodResolver(bookEditScheme),
+    defaultValues: {
+      theme: book
+        ? { value: book.themeId, label: getTheme(book.themeId).name }
+        : undefined,
+      author: author ? { value: author.name, label: author.name } : undefined,
+      genre: genre ? { value: genre.name, label: genre.name } : undefined,
+      imageQname: book?.imageQname,
+      pdfQname: book?.pdfQname ?? '',
+    },
+  });
+  const imageUrlWatched = useWatch({ name: 'imageQname', control: control });
+  const pdfUrlWatched = useWatch({ name: 'pdfQname', control: control });
+
+  // ...
+
+              <Controller
+                name="genre"
+                control={control}
+                render={({ field }) => (
+                  <CreatableSelect
+                    {...field}
+                    {...selectComponentStaticProps}
+                    placeholder="Select a genre"
+                    isClearable
+                    options={genres?.map((genre) => ({
+                      value: genre.name,
+                      label: genre.name,
+                    }))}
+                  />
+                )}
+              />
+
+              // ...
+
+              <Controller
+                control={control}
+                name="pdfQname"
+                render={({ field: { onChange } }) => (
+                  <>
+                    <UploadButton
+                      buttonText="Upload new PDF"
+                      buttonClassname="rounded-md"
+                      onSuccess={(response) => onChange(response.qname)}
+                    />
+                  </>
+                )}
+              />
+
+              // ...
+
+          <div className="center">
+            <a href={getFileRealUrl(pdfUrlWatched)}>
+              <Button className="rounded-md w-fit" variant="plate-grey">
+                <span>Download book</span>
+                <Icon icon="download" />
+              </Button>
+            </a>
+          </div>
+```
+*[Полный код компонента](https://github.com/FIT-2024-Digital-Library/digital-library-front/blob/fed900ca375abc9b5a1d3cb613b2355b7868a244/src/components/book/BookEdit.tsx) (он страшный и кривой во многом другом, так что не надо воспринимать его как хороший пример)*
+
+В этот же пример добавил использование [`useWatch`](https://react-hook-form.com/docs/usewatch), который позволяет добавить долю реактивности в UI (**react-hook-form по своей природе НЕ РЕАКТИВЕН, то есть простой доступ к formState либо не будет работать вовсе, либо приведёт к ряду визуальных ошибок и багов**)
 
 # Zod
 Для задания условий валидации удобнее будет использовать стороннюю библиотеку по типу Zod

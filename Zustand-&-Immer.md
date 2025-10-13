@@ -84,8 +84,8 @@ export const useAppStore = create<AppState>()(
       set(produce(mutator));
     return {
       counter: 0,
-      inc: () => setMutable((state) => void state.counter++),
-      dec: () => setMutable((state) => void state.counter--),
+      inc: () => setMutable((state) => state.counter++),
+      dec: () => setMutable((state) => state.counter--),
     };
   })
 );
